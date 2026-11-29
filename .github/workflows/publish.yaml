@@ -23,39 +23,10 @@ jobs:
           fetch-depth: 0
 
       - name: Setup env
-        run: |
-          {
-            echo "upstream-hosts=${{ runner.temp }}/upstream-hosts";
-            echo "processed-hosts=${{ runner.temp }}/processed-hosts";
-            echo "final-hosts=steven-black-unified-unbound";
-          } >> "$GITHUB_ENV"
+        run: echo "final-hosts=unbound-blocklist.conf" >> "$GITHUB_ENV"
 
-      - name: Install Hosts-BL
-        uses: jaxxstorm/action-install-gh-release@v4.0.0
-        with:
-          repo: ScriptTiger/Hosts-BL
-          tag: 13APR2023
-          cache: enable
-          chmod: 0755
-
-      - name: Download upstream hosts
-        run: |
-          curl -qsLo ${{ env.upstream-hosts }} \
-            "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
-
-      - name: Convert to unbound format
-        run: |
-          hosts-bl \
-            -f unbound \
-            -i ${{ env.upstream-hosts }} \
-            -o ${{ env.processed-hosts }}
-
-      - name: Remove allowlisted entries
-        run: |
-          grep \
-            --invert-match \
-            --file=allowlist \
-            ${{ env.processed-hosts }} > ${{ env.final-hosts }}
+      - name: Build blocklist
+        run: ./build.sh ${{ env.final-hosts }}
 
       - name: Create job summary
         run: |
@@ -64,7 +35,8 @@ jobs:
           {
             echo "# ${{ env.final-hosts }} Diff";
             echo $'```';
-            git diff ${{ env.final-hosts }};
+            # step summaries are capped at 1MiB
+            git diff ${{ env.final-hosts }} | head -c 900000;
             echo $'```';
           } >> "$GITHUB_STEP_SUMMARY"
 
