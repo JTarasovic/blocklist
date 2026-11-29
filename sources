@@ -1,0 +1,4 @@
+# One URL per line: hosts files ("0.0.0.0 example.com") or plain domain lists.
+# Every listed domain is blocked along with its subdomains.
+https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt
