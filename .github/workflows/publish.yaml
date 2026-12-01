@@ -32,12 +32,24 @@ jobs:
         run: |
           # exit early if no diff
           git diff --quiet --exit-code ${{ env.final-hosts }} && exit 0
+          diff_file="$RUNNER_TEMP/blocklist.diff"
+          git diff ${{ env.final-hosts }} > "$diff_file"
+          read -r added removed _ < <(git diff --numstat ${{ env.final-hosts }})
           {
-            echo "# ${{ env.final-hosts }} Diff";
-            echo $'```';
-            # step summaries are capped at 1MiB
-            git diff ${{ env.final-hosts }} | head -c 900000;
-            echo $'```';
+            echo "# ${{ env.final-hosts }} changes"
+            echo
+            echo "| Added | Removed | Total |"
+            echo "| ---: | ---: | ---: |"
+            echo "| $added | $removed | $(wc -l < ${{ env.final-hosts }}) |"
+            echo
+            # only show the full diff when it's small; step summaries are capped at 1MiB
+            if [ "$(wc -c < "$diff_file")" -le 65536 ]; then
+              echo '```diff'
+              cat "$diff_file"
+              echo '```'
+            else
+              echo "_Diff too large to show ($(wc -c < "$diff_file") bytes)._"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit & Push changes
